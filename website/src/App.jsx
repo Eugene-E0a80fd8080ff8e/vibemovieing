@@ -2,26 +2,43 @@ import { useEffect, useState } from 'react'
 import CharactersTab from './tabs/CharactersTab'
 import ProjectTab from './tabs/ProjectTab'
 import ScenesTab from './tabs/ScenesTab'
+import ScenarioTab from './tabs/ScenarioTab'
+import SettingsTab from './tabs/SettingsTab'
 import StoryTab from './tabs/StoryTab'
 import './App.css'
 
 const baseTabs = [{ key: 'project', label: 'Project' }]
+const SELECTED_PROJECT_KEY = 'vibemovieing:selectedProject'
 
 const gatedTabs = [
   { key: 'story', label: 'Story' },
+  { key: 'settings', label: 'Settings' },
+  { key: 'scenario', label: 'Scenario' },
   { key: 'characters', label: 'Characters' },
   { key: 'scenes', label: 'Scenes' },
 ]
 
+const getStoredProject = () => {
+  if (typeof window === 'undefined') return null
+  try {
+    return window.localStorage.getItem(SELECTED_PROJECT_KEY)
+  } catch (err) {
+    console.error('Unable to read stored project', err)
+    return null
+  }
+}
+
 function App() {
   const [activeTab, setActiveTab] = useState(baseTabs[0].key)
   const [projects, setProjects] = useState([])
-  const [selectedProject, setSelectedProject] = useState(null)
+  const [selectedProject, setSelectedProject] = useState(() => getStoredProject())
   const [newProjectName, setNewProjectName] = useState('')
   const [loadingProjects, setLoadingProjects] = useState(true)
   const [error, setError] = useState(null)
+  const [storyError, setStoryError] = useState(null)
 
   const tabs = selectedProject ? [...baseTabs, ...gatedTabs] : baseTabs
+  const selectedProjectData = projects.find((p) => p.name === selectedProject)
 
   useEffect(() => {
     const loadProjects = async () => {
@@ -35,7 +52,8 @@ function App() {
         const data = await response.json()
         const list = data?.projects || []
         setProjects(list)
-        if (!selectedProject && list.length > 0) {
+        const hasStored = selectedProject && list.some((p) => p.name === selectedProject)
+        if (!hasStored && list.length > 0) {
           setSelectedProject(list[0].name)
         }
       } catch (err) {
@@ -54,6 +72,23 @@ function App() {
       setActiveTab('project')
     }
   }, [selectedProject, activeTab])
+
+  useEffect(() => {
+    setStoryError(null)
+  }, [selectedProject])
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      if (selectedProject) {
+        window.localStorage.setItem(SELECTED_PROJECT_KEY, selectedProject)
+      } else {
+        window.localStorage.removeItem(SELECTED_PROJECT_KEY)
+      }
+    } catch (err) {
+      console.error('Unable to persist selected project', err)
+    }
+  }, [selectedProject])
 
   const handleSelectProject = (name) => {
     setSelectedProject(name)
@@ -96,6 +131,31 @@ function App() {
     }
   }
 
+  const handleSaveStory = async (text) => {
+    if (!selectedProject) return
+    setStoryError(null)
+    const response = await fetch('/api/story', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: selectedProject, story: text }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      const code = data?.error
+      const errorMessage =
+        code === 'PROJECT_NOT_FOUND'
+          ? 'Project not found.'
+          : 'Unable to save story.'
+      setStoryError(errorMessage)
+      throw new Error(code || 'Unable to save story')
+    }
+
+    const updated = data.project
+    setProjects((prev) =>
+      prev.map((project) => (project.id === updated.id ? updated : project))
+    )
+  }
+
   const renderContent = () => {
     if (activeTab === 'project') {
       return (
@@ -122,7 +182,20 @@ function App() {
 
     return (
       <>
-        {activeTab === 'story' && <StoryTab projectName={selectedProject} />}
+        {activeTab === 'story' && (
+          <StoryTab
+            projectName={selectedProject}
+            story={selectedProjectData?.story ?? ''}
+            onSaveStory={handleSaveStory}
+            errorMessage={storyError}
+          />
+        )}
+        {activeTab === 'settings' && (
+          <SettingsTab projectName={selectedProject} />
+        )}
+        {activeTab === 'scenario' && (
+          <ScenarioTab projectName={selectedProject} />
+        )}
         {activeTab === 'characters' && (
           <CharactersTab projectName={selectedProject} />
         )}

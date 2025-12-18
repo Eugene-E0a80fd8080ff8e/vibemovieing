@@ -99,6 +99,7 @@
   align-items: flex-start;
   justify-content: flex-start;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .project-tab {
@@ -287,6 +288,150 @@
 .empty-tab {
   width: 100%;
   height: 100%;
+}
+
+.story-tab {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.story-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.story-actions.bottom {
+  margin-top: 0.35rem;
+}
+
+.story-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.story-input {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.8);
+  color: #e2e8f0;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 260px;
+  box-sizing: border-box;
+}
+
+.story-input:focus {
+  outline: 2px solid rgba(123, 211, 255, 0.25);
+  border-color: #7bd3ff;
+}
+
+.settings-tab {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.settings-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.settings-actions.bottom {
+  margin-top: 0.35rem;
+}
+
+.settings-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.setting-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.setting-text {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.setting-input {
+  width: 140px;
+  background: #0b1629;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 0.6rem 0.7rem;
+  color: #e2e8f0;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.setting-input:focus {
+  border-color: #7bd3ff;
+  outline: 2px solid rgba(123, 211, 255, 0.2);
+}
+
+.scenario-tab {
+  display: grid;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.scenario-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.scenario-actions.bottom {
+  margin-top: 0.35rem;
+}
+
+.scenario-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.scenario-input {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.8);
+  color: #e2e8f0;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 260px;
+  box-sizing: border-box;
+}
+
+.scenario-input:focus {
+  outline: 2px solid rgba(123, 211, 255, 0.25);
+  border-color: #7bd3ff;
 }
 
 @media (max-width: 860px) {

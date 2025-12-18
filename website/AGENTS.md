@@ -7,8 +7,20 @@
 
 # SQLite setup
 
-- Migrations live in `db/migrations.sql`. They create a migrations ledger plus a `projects` table (`id`, `name`, `created_at`) and seed three sample rows. This file is for manual rebuilds only.
+- Migrations live in `db/migrations.sql`. They create a migrations ledger plus tables:
+  - `projects` (`id`, `name`, `story`, `created_at`) with three seeded rows.
+  - `projectsettings` (`project`, `setting`, `value`, `created_at`).
+  This file is for manual rebuilds only.
 - The working database is `db/projects.db`. Recreate it with:
   - `sqlite3 db/projects.db < db/migrations.sql`
 - A Node-side helper is available at `src/lib/db.js` (better-sqlite3). It keeps migrations in code, runs them on load, and exposes helpers to list/create projects. This is what the API uses at runtime.
 - The React UI ships with the same sample project names in-memory; wire up the helper above (or another API) if you want the UI to read/write the SQLite database.
+
+# API
+
+- The Vite dev/preview servers expose:
+  - `GET /api/projects` — list projects with their stories.
+  - `POST /api/projects` — create a project by name.
+  - `POST /api/story` — save a story for a project (`name`, `story`).
+  - `GET /api/settings?project={name}` — fetch settings for a project (includes defaults).
+  - `POST /api/settings` — save settings for a project (`project`, `settings` object).

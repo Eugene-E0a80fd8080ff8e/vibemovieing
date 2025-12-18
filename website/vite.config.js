@@ -4,7 +4,12 @@ import {
   createProject,
   listProjects,
   runMigrations,
+  updateProjectStory,
 } from './src/lib/db.js'
+import {
+  getProjectSettings,
+  saveProjectSettings,
+} from './src/lib/projectsettings.js'
 
 const attachApiRoutes = (middlewares) => {
   const sendJson = (res, status, payload) => {
@@ -29,22 +34,57 @@ const attachApiRoutes = (middlewares) => {
     })
 
   middlewares.use(async (req, res, next) => {
-    const url = (req.url || '').split('?')[0]
-    if (url !== '/api/projects') {
+    const url = new URL(req.url || '/', 'http://localhost')
+    const pathname = url.pathname
+    if (
+      pathname !== '/api/projects' &&
+      pathname !== '/api/story' &&
+      pathname !== '/api/settings'
+    ) {
       return next()
     }
 
     try {
-      if (req.method === 'GET') {
-        runMigrations()
-        const projects = listProjects()
-        return sendJson(res, 200, { projects })
+      if (pathname === '/api/projects') {
+        if (req.method === 'GET') {
+          runMigrations()
+          const projects = listProjects()
+          return sendJson(res, 200, { projects })
+        }
+
+        if (req.method === 'POST') {
+          const raw = await readBody(req)
+          const body = raw ? JSON.parse(raw) : {}
+          const name = body?.name
+
+          if (!name || !String(name).trim()) {
+            return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
+          }
+
+          try {
+            runMigrations()
+            const project = createProject(String(name))
+            return sendJson(res, 201, { project })
+          } catch (err) {
+            if (err?.code === 'PROJECT_NAME_TAKEN') {
+              return sendJson(res, 409, { error: 'PROJECT_NAME_TAKEN' })
+            }
+            throw err
+          }
+        }
+
+          return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
       }
 
-      if (req.method === 'POST') {
+      if (pathname === '/api/story') {
+        if (req.method !== 'POST') {
+          return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+        }
+
         const raw = await readBody(req)
         const body = raw ? JSON.parse(raw) : {}
         const name = body?.name
+        const story = body?.story
 
         if (!name || !String(name).trim()) {
           return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
@@ -52,17 +92,57 @@ const attachApiRoutes = (middlewares) => {
 
         try {
           runMigrations()
-          const project = createProject(String(name))
-          return sendJson(res, 201, { project })
+          const project = updateProjectStory(String(name), String(story ?? ''))
+          return sendJson(res, 200, { project })
         } catch (err) {
-          if (err?.code === 'PROJECT_NAME_TAKEN') {
-            return sendJson(res, 409, { error: 'PROJECT_NAME_TAKEN' })
+          if (err?.code === 'PROJECT_NOT_FOUND') {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
           }
           throw err
         }
       }
 
-      return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+      if (pathname === '/api/settings') {
+        if (req.method === 'GET') {
+          const project = url.searchParams.get('project')
+          if (!project || !project.trim()) {
+            return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
+          }
+
+          try {
+            const settings = getProjectSettings(project)
+            return sendJson(res, 200, { settings })
+          } catch (err) {
+            if (err?.code === 'PROJECT_NOT_FOUND') {
+              return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+            }
+            throw err
+          }
+        }
+
+        if (req.method === 'POST') {
+          const raw = await readBody(req)
+          const body = raw ? JSON.parse(raw) : {}
+          const project = body?.project
+          const settings = body?.settings || {}
+
+          if (!project || !String(project).trim()) {
+            return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
+          }
+
+          try {
+            const saved = saveProjectSettings(project, settings)
+            return sendJson(res, 200, { settings: saved })
+          } catch (err) {
+            if (err?.code === 'PROJECT_NOT_FOUND') {
+              return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+            }
+            throw err
+          }
+        }
+
+        return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+      }
     } catch (err) {
       console.error('[api] error', err)
       return sendJson(res, 500, { error: 'INTERNAL_ERROR' })

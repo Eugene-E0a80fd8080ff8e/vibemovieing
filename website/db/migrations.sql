@@ -1,0 +1,42 @@
+-- Manual rebuild helper. Runtime migrations are applied via src/lib/db.js.
+-- Use: sqlite3 db/projects.db < db/migrations.sql
+
+PRAGMA foreign_keys = ON;
+
+-- 0001_create_migrations_table
+CREATE TABLE IF NOT EXISTS migrations (
+  id TEXT PRIMARY KEY,
+  run_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 0002_create_projects_table
+CREATE TABLE IF NOT EXISTS projects (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL UNIQUE,
+  story TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 0003_seed_projects
+INSERT OR IGNORE INTO projects (name, story) VALUES
+  ('Neon Drift', ''),
+  ('Glass Harbor', ''),
+  ('Starbound', '');
+
+-- Mark applied migrations for a fresh database
+INSERT OR IGNORE INTO migrations (id) VALUES
+  ('0001_create_migrations_table'),
+  ('0002_create_projects_table'),
+  ('0003_seed_projects'),
+  ('0004_add_story_to_projects'),
+  ('0005_create_projectsettings');
+
+-- 0005_create_projectsettings
+CREATE TABLE IF NOT EXISTS projectsettings (
+  project TEXT NOT NULL,
+  setting TEXT NOT NULL,
+  value TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (project, setting),
+  FOREIGN KEY (project) REFERENCES projects(name) ON DELETE CASCADE
+);
