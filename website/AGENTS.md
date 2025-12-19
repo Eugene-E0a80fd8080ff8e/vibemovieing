@@ -8,7 +8,7 @@
 # SQLite setup
 
 - Migrations live in `db/migrations.sql`. They create a migrations ledger plus tables:
-  - `projects` (`id`, `name`, `story`, `created_at`) with three seeded rows.
+  - `projects` (`id`, `name`, `story`, `scenario`, `characters`, `scenes`, `created_at`) with three seeded rows.
   - `projectsettings` (`project`, `setting`, `value`, `created_at`).
   This file is for manual rebuilds only.
 - The working database is `db/projects.db`. Recreate it with:
@@ -24,3 +24,12 @@
   - `POST /api/story` — save a story for a project (`name`, `story`).
   - `GET /api/settings?project={name}` — fetch settings for a project (includes defaults).
   - `POST /api/settings` — save settings for a project (`project`, `settings` object).
+  - `POST /api/scenario` — generate a scenario for a project using the stored story + settings; pass `scenario` in the body to save it instead of generating.
+  - `POST /api/characters` — generate a character list for a project using the stored story + settings; pass `characters` in the body to save it instead of generating.
+  - `POST /api/scenes` — generate a scenes/locations list for a project using the stored story + settings; pass `scenes` in the body to save it instead of generating.
+
+# AI generation
+
+- The scenario generator lives at `src/utils/generate-scenario.js` and is invoked server-side by `POST /api/scenario`.
+- It uses the OpenAI Responses API via the `openai` npm package.
+- Configure your key in `.env` as `OPENAI_API_KEY` (prioritized over process env). Optional: `OPENAI_MODEL` (defaults to `gpt-5.2`; when that model is used, reasoning is set to `high`).

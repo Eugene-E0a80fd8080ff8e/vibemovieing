@@ -28,7 +28,6 @@ const migrations = [
       CREATE TABLE IF NOT EXISTS projects (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name TEXT NOT NULL UNIQUE,
-        story TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
     `,
@@ -61,6 +60,24 @@ const migrations = [
       );
     `,
   },
+  {
+    id: '0006_add_scenario_to_projects',
+    sql: `
+      ALTER TABLE projects ADD COLUMN scenario TEXT NOT NULL DEFAULT '';
+    `,
+  },
+  {
+    id: '0007_add_characters_to_projects',
+    sql: `
+      ALTER TABLE projects ADD COLUMN characters TEXT NOT NULL DEFAULT '';
+    `,
+  },
+  {
+    id: '0008_add_scenes_to_projects',
+    sql: `
+      ALTER TABLE projects ADD COLUMN scenes TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]
 
 function runMigrations(database = db) {
@@ -90,13 +107,16 @@ const mapProject = (row) =>
     id: row.id,
     name: row.name,
     story: row.story ?? '',
+    scenario: row.scenario ?? '',
+    characters: row.characters ?? '',
+    scenes: row.scenes ?? '',
     createdAt: row.created_at,
   }
 
 function listProjects() {
   const rows = db
     .prepare(
-      `SELECT id, name, story, created_at
+      `SELECT id, name, story, scenario, characters, scenes, created_at
        FROM projects
        ORDER BY datetime(created_at) DESC, id DESC`
     )
@@ -107,7 +127,7 @@ function listProjects() {
 function getProjectById(id) {
   const row = db
     .prepare(
-      `SELECT id, name, story, created_at
+      `SELECT id, name, story, scenario, characters, scenes, created_at
        FROM projects
        WHERE id = ?
        LIMIT 1`
@@ -119,7 +139,7 @@ function getProjectById(id) {
 function getProjectByName(name) {
   const row = db
     .prepare(
-      `SELECT id, name, story, created_at
+      `SELECT id, name, story, scenario, characters, scenes, created_at
        FROM projects
        WHERE name = ?
        LIMIT 1`
@@ -172,12 +192,78 @@ function updateProjectStory(name, story) {
   return getProjectByName(trimmedName)
 }
 
+function updateProjectScenario(name, scenario) {
+  const trimmedName = name.trim()
+  if (!trimmedName) {
+    const error = new Error('PROJECT_NAME_REQUIRED')
+    error.code = 'PROJECT_NAME_REQUIRED'
+    throw error
+  }
+
+  const info = db
+    .prepare(`UPDATE projects SET scenario = ? WHERE name = ?`)
+    .run(scenario ?? '', trimmedName)
+
+  if (info.changes === 0) {
+    const error = new Error('PROJECT_NOT_FOUND')
+    error.code = 'PROJECT_NOT_FOUND'
+    throw error
+  }
+
+  return getProjectByName(trimmedName)
+}
+
+function updateProjectCharacters(name, characters) {
+  const trimmedName = name.trim()
+  if (!trimmedName) {
+    const error = new Error('PROJECT_NAME_REQUIRED')
+    error.code = 'PROJECT_NAME_REQUIRED'
+    throw error
+  }
+
+  const info = db
+    .prepare(`UPDATE projects SET characters = ? WHERE name = ?`)
+    .run(characters ?? '', trimmedName)
+
+  if (info.changes === 0) {
+    const error = new Error('PROJECT_NOT_FOUND')
+    error.code = 'PROJECT_NOT_FOUND'
+    throw error
+  }
+
+  return getProjectByName(trimmedName)
+}
+
+function updateProjectScenes(name, scenes) {
+  const trimmedName = name.trim()
+  if (!trimmedName) {
+    const error = new Error('PROJECT_NAME_REQUIRED')
+    error.code = 'PROJECT_NAME_REQUIRED'
+    throw error
+  }
+
+  const info = db
+    .prepare(`UPDATE projects SET scenes = ? WHERE name = ?`)
+    .run(scenes ?? '', trimmedName)
+
+  if (info.changes === 0) {
+    const error = new Error('PROJECT_NOT_FOUND')
+    error.code = 'PROJECT_NOT_FOUND'
+    throw error
+  }
+
+  return getProjectByName(trimmedName)
+}
+
 db.runMigrations = runMigrations
 db.listProjects = listProjects
 db.getProjectById = getProjectById
 db.getProjectByName = getProjectByName
 db.createProject = createProject
 db.updateProjectStory = updateProjectStory
+db.updateProjectScenario = updateProjectScenario
+db.updateProjectCharacters = updateProjectCharacters
+db.updateProjectScenes = updateProjectScenes
 
 export {
   db,
@@ -187,5 +273,8 @@ export {
   getProjectByName,
   createProject,
   updateProjectStory,
+  updateProjectScenario,
+  updateProjectCharacters,
+  updateProjectScenes,
 }
 export default db

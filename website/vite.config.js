@@ -1,15 +1,25 @@
 import { defineConfig } from 'vite'
+import dotenv from 'dotenv'
 import react from '@vitejs/plugin-react'
 import {
   createProject,
   listProjects,
   runMigrations,
+  getProjectByName,
   updateProjectStory,
+  updateProjectScenario,
+  updateProjectCharacters,
+  updateProjectScenes,
 } from './src/lib/db.js'
 import {
   getProjectSettings,
   saveProjectSettings,
 } from './src/lib/projectsettings.js'
+import { generateScenario } from './src/utils/generate-scenario.js'
+import { generateCharacters } from './src/utils/generate-characters.js'
+import { generateScenes } from './src/utils/generate-scenes.js'
+
+dotenv.config({ override: true })
 
 const attachApiRoutes = (middlewares) => {
   const sendJson = (res, status, payload) => {
@@ -39,7 +49,10 @@ const attachApiRoutes = (middlewares) => {
     if (
       pathname !== '/api/projects' &&
       pathname !== '/api/story' &&
-      pathname !== '/api/settings'
+      pathname !== '/api/settings' &&
+      pathname !== '/api/scenario' &&
+      pathname !== '/api/characters' &&
+      pathname !== '/api/scenes'
     ) {
       return next()
     }
@@ -142,6 +155,177 @@ const attachApiRoutes = (middlewares) => {
         }
 
         return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+      }
+
+      if (pathname === '/api/scenario') {
+        if (req.method !== 'POST') {
+          return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+        }
+
+        const raw = await readBody(req)
+        const body = raw ? JSON.parse(raw) : {}
+        const project = body?.project
+        const scenarioText = body?.scenario
+
+        if (!project || !String(project).trim()) {
+          return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
+        }
+
+        try {
+          runMigrations()
+          const projectRow = getProjectByName(project)
+          if (!projectRow) {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+          }
+
+          if (typeof scenarioText === 'string') {
+            const updated = updateProjectScenario(project, scenarioText)
+            return sendJson(res, 200, { project: updated })
+          }
+
+          if (!projectRow.story || !projectRow.story.trim()) {
+            return sendJson(res, 400, { error: 'STORY_REQUIRED' })
+          }
+
+          const settings = getProjectSettings(project)
+          const targetLengthSeconds =
+            settings.targetLengthSeconds ||
+            settings.targetLengthMinutes ||
+            '30'
+
+          const scenario = await generateScenario({
+            story: projectRow.story,
+            targetLengthSeconds,
+          })
+
+          return sendJson(res, 200, { scenario })
+        } catch (err) {
+          if (err?.code === 'OPENAI_API_KEY_REQUIRED') {
+            return sendJson(res, 500, { error: 'OPENAI_API_KEY_REQUIRED' })
+          }
+          if (err?.code === 'STORY_REQUIRED') {
+            return sendJson(res, 400, { error: 'STORY_REQUIRED' })
+          }
+          if (err?.code === 'PROJECT_NOT_FOUND') {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+          }
+          console.error('[api scenario] error', err)
+          return sendJson(res, 500, { error: 'INTERNAL_ERROR' })
+        }
+      }
+
+      if (pathname === '/api/characters') {
+        if (req.method !== 'POST') {
+          return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+        }
+
+        const raw = await readBody(req)
+        const body = raw ? JSON.parse(raw) : {}
+        const project = body?.project
+        const charactersText = body?.characters
+
+        if (!project || !String(project).trim()) {
+          return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
+        }
+
+        try {
+          runMigrations()
+          const projectRow = getProjectByName(project)
+          if (!projectRow) {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+          }
+
+          if (typeof charactersText === 'string') {
+            const updated = updateProjectCharacters(project, charactersText)
+            return sendJson(res, 200, { project: updated })
+          }
+
+          if (!projectRow.story || !projectRow.story.trim()) {
+            return sendJson(res, 400, { error: 'STORY_REQUIRED' })
+          }
+
+          const settings = getProjectSettings(project)
+          const targetLengthSeconds =
+            settings.targetLengthSeconds ||
+            settings.targetLengthMinutes ||
+            '30'
+
+          const characters = await generateCharacters({
+            story: projectRow.story,
+            targetLengthSeconds,
+          })
+
+          return sendJson(res, 200, { characters })
+        } catch (err) {
+          if (err?.code === 'OPENAI_API_KEY_REQUIRED') {
+            return sendJson(res, 500, { error: 'OPENAI_API_KEY_REQUIRED' })
+          }
+          if (err?.code === 'STORY_REQUIRED') {
+            return sendJson(res, 400, { error: 'STORY_REQUIRED' })
+          }
+          if (err?.code === 'PROJECT_NOT_FOUND') {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+          }
+          console.error('[api characters] error', err)
+          return sendJson(res, 500, { error: 'INTERNAL_ERROR' })
+        }
+      }
+
+      if (pathname === '/api/scenes') {
+        if (req.method !== 'POST') {
+          return sendJson(res, 405, { error: 'METHOD_NOT_ALLOWED' })
+        }
+
+        const raw = await readBody(req)
+        const body = raw ? JSON.parse(raw) : {}
+        const project = body?.project
+        const scenesText = body?.scenes
+
+        if (!project || !String(project).trim()) {
+          return sendJson(res, 400, { error: 'PROJECT_NAME_REQUIRED' })
+        }
+
+        try {
+          runMigrations()
+          const projectRow = getProjectByName(project)
+          if (!projectRow) {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+          }
+
+          if (typeof scenesText === 'string') {
+            const updated = updateProjectScenes(project, scenesText)
+            return sendJson(res, 200, { project: updated })
+          }
+
+          if (!projectRow.story || !projectRow.story.trim()) {
+            return sendJson(res, 400, { error: 'STORY_REQUIRED' })
+          }
+
+          const settings = getProjectSettings(project)
+          const targetLengthSeconds =
+            settings.targetLengthSeconds ||
+            settings.targetLengthMinutes ||
+            '30'
+
+          const scenes = await generateScenes({
+            story: projectRow.story,
+            targetLengthSeconds,
+          })
+
+          return sendJson(res, 200, { scenes })
+        } catch (err) {
+          if (err?.code === 'OPENAI_API_KEY_REQUIRED') {
+            return sendJson(res, 500, { error: 'OPENAI_API_KEY_REQUIRED' })
+          }
+          if (err?.code === 'STORY_REQUIRED') {
+            return sendJson(res, 400, { error: 'STORY_REQUIRED' })
+          }
+          if (err?.code === 'PROJECT_NOT_FOUND') {
+            return sendJson(res, 404, { error: 'PROJECT_NOT_FOUND' })
+          }
+          console.error('[api scenes] error', err)
+          return sendJson(res, 500, { error: 'INTERNAL_ERROR' })
+        }
       }
     } catch (err) {
       console.error('[api] error', err)

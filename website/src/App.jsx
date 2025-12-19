@@ -36,6 +36,9 @@ function App() {
   const [loadingProjects, setLoadingProjects] = useState(true)
   const [error, setError] = useState(null)
   const [storyError, setStoryError] = useState(null)
+  const [scenarioError, setScenarioError] = useState(null)
+  const [charactersError, setCharactersError] = useState(null)
+  const [scenesError, setScenesError] = useState(null)
 
   const tabs = selectedProject ? [...baseTabs, ...gatedTabs] : baseTabs
   const selectedProjectData = projects.find((p) => p.name === selectedProject)
@@ -75,6 +78,9 @@ function App() {
 
   useEffect(() => {
     setStoryError(null)
+    setScenarioError(null)
+    setCharactersError(null)
+    setScenesError(null)
   }, [selectedProject])
 
   useEffect(() => {
@@ -156,6 +162,81 @@ function App() {
     )
   }
 
+  const handleSaveScenario = async (text) => {
+    if (!selectedProject) return
+    setScenarioError(null)
+    const response = await fetch('/api/scenario', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: selectedProject, scenario: text }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      const code = data?.error
+      const errorMessage =
+        code === 'PROJECT_NOT_FOUND'
+          ? 'Project not found.'
+          : 'Unable to save scenario.'
+      setScenarioError(errorMessage)
+      throw new Error(code || 'Unable to save scenario')
+    }
+
+    const updated = data.project
+    setProjects((prev) =>
+      prev.map((project) => (project.id === updated.id ? updated : project))
+    )
+  }
+
+  const handleSaveCharacters = async (text) => {
+    if (!selectedProject) return
+    setCharactersError(null)
+    const response = await fetch('/api/characters', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: selectedProject, characters: text }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      const code = data?.error
+      const errorMessage =
+        code === 'PROJECT_NOT_FOUND'
+          ? 'Project not found.'
+          : 'Unable to save characters.'
+      setCharactersError(errorMessage)
+      throw new Error(code || 'Unable to save characters')
+    }
+
+    const updated = data.project
+    setProjects((prev) =>
+      prev.map((project) => (project.id === updated.id ? updated : project))
+    )
+  }
+
+  const handleSaveScenes = async (text) => {
+    if (!selectedProject) return
+    setScenesError(null)
+    const response = await fetch('/api/scenes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: selectedProject, scenes: text }),
+    })
+    const data = await response.json()
+    if (!response.ok) {
+      const code = data?.error
+      const errorMessage =
+        code === 'PROJECT_NOT_FOUND'
+          ? 'Project not found.'
+          : 'Unable to save scenes.'
+      setScenesError(errorMessage)
+      throw new Error(code || 'Unable to save scenes')
+    }
+
+    const updated = data.project
+    setProjects((prev) =>
+      prev.map((project) => (project.id === updated.id ? updated : project))
+    )
+  }
+
   const renderContent = () => {
     if (activeTab === 'project') {
       return (
@@ -194,12 +275,29 @@ function App() {
           <SettingsTab projectName={selectedProject} />
         )}
         {activeTab === 'scenario' && (
-          <ScenarioTab projectName={selectedProject} />
+          <ScenarioTab
+            projectName={selectedProject}
+            scenario={selectedProjectData?.scenario ?? ''}
+            onSaveScenario={handleSaveScenario}
+            errorMessage={scenarioError}
+          />
         )}
         {activeTab === 'characters' && (
-          <CharactersTab projectName={selectedProject} />
+          <CharactersTab
+            projectName={selectedProject}
+            characters={selectedProjectData?.characters ?? ''}
+            onSaveCharacters={handleSaveCharacters}
+            errorMessage={charactersError}
+          />
         )}
-        {activeTab === 'scenes' && <ScenesTab projectName={selectedProject} />}
+        {activeTab === 'scenes' && (
+          <ScenesTab
+            projectName={selectedProject}
+            scenes={selectedProjectData?.scenes ?? ''}
+            onSaveScenes={handleSaveScenes}
+            errorMessage={scenesError}
+          />
+        )}
       </>
     )
   }
