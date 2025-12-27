@@ -78,6 +78,37 @@ const migrations = [
       ALTER TABLE projects ADD COLUMN scenes TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    id: '0009_create_characters_table',
+    sql: `
+      CREATE TABLE IF NOT EXISTS characters (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project TEXT NOT NULL,
+        prompt TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (project) REFERENCES projects(name) ON DELETE CASCADE
+      );
+    `,
+  },
+  {
+    id: '0010_create_character_images_table',
+    sql: `
+      CREATE TABLE IF NOT EXISTS character_images (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        character_id INTEGER NOT NULL,
+        url TEXT NOT NULL,
+        selected INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (character_id) REFERENCES characters(id) ON DELETE CASCADE
+      );
+    `,
+  },
+  {
+    id: '0011_add_character_name',
+    sql: `
+      ALTER TABLE characters ADD COLUMN name TEXT NOT NULL DEFAULT '';
+    `,
+  },
 ]
 
 function runMigrations(database = db) {

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import CharactersOutlookTab from './tabs/CharactersOutlookTab'
 import CharactersTab from './tabs/CharactersTab'
 import ProjectTab from './tabs/ProjectTab'
 import ScenesTab from './tabs/ScenesTab'
@@ -15,6 +16,7 @@ const gatedTabs = [
   { key: 'settings', label: 'Settings' },
   { key: 'scenario', label: 'Scenario' },
   { key: 'characters', label: 'Characters' },
+  { key: 'characters-outlook', label: 'Characters Outlook' },
   { key: 'scenes', label: 'Scenes' },
 ]
 
@@ -289,6 +291,9 @@ function App() {
             onSaveCharacters={handleSaveCharacters}
             errorMessage={charactersError}
           />
+        )}
+        {activeTab === 'characters-outlook' && (
+          <CharactersOutlookTab projectName={selectedProject} />
         )}
         {activeTab === 'scenes' && (
           <ScenesTab
